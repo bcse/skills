@@ -9,7 +9,7 @@ Make the change easy to understand at a glance: the problem, the new behavior, t
 
 ## 1. Inspect the change and the existing explanation
 
-Read the diff against the intended base, the repository's PR template, and the available validation results. For an existing PR, read its current body before drafting.
+Read the diff against the intended base, the repository's PR template, and the available validation results. For an existing PR, fetch the live title and body with `gh pr view <PR> --json title,body` and edit that text: the author may have rewritten it since it was published, so a local draft is stale. Keep its language, headings, and formatting, change only the passages the new commits affect, and keep the title unless asked to change it.
 
 Apply `writing-for-human` for plain technical English. Its local guidance is sufficient for routine PR writing. Use familiar words, accurate software terms, and short labels; preserve code, commands, identifiers, and quoted output exactly. Formal ASD-STE100 certification or dictionary verification is outside this workflow unless the user requests it.
 
@@ -47,7 +47,7 @@ Follow the repository's template. Otherwise use this reading order:
 
 Omit sections that add nothing: a small fix may need only Summary and Validation. Keep the core diagram, when the change needs one, and the key results visible. Put long reviewer guides, secondary diagrams, raw measurements, and extended rationale in `<details>` sections or linked references. Use named table headers and short cells. Use prose for reasoning rather than putting paragraphs into table cells.
 
-Name every commit of the PR in the body by its bare hash, which GitHub turns into a link; a hash in backticks stays plain text. For one commit, a sentence such as "All of it is in one commit, 0670c329." is enough. `create-draft-pr`'s `verify` fails a body that leaves a commit out, so write the hashes before the PR is created.
+Name every commit of the PR in the body by its bare hash, which GitHub turns into a link; a hash in backticks stays plain text. For one commit, a sentence such as "All of it is in one commit, 0670c329." is enough. Name a commit in another repository as `owner/repo@hash`, also outside backticks, which GitHub links the same way. `create-draft-pr`'s `verify` fails a body that leaves a commit out, so write the hashes before the PR is created.
 
 Use a Conventional Commit title: `type(scope): Imperative description`, as in the `conventional-commits` skill. Scope is optional; mark breaking changes with `!`. Match the final scope, keep it near 50 characters, start the description with a capital letter, and omit the final period.
 

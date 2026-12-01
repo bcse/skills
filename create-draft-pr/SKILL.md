@@ -135,7 +135,7 @@ A good reply names the commit SHA, states what was verified and how, and is expl
 
 For suppressed findings without an inline thread, include the source review ID, file/location, claim, disposition, commit SHA when fixed, and verification evidence in the final report. Include those dispositions in the PR body when updating it is authorized. Do not invent a comment ID or post to an unrelated thread. Replying in existing threads does not extend to a new top-level comment.
 
-When authorized to edit the PR body, update it in the same pass when the change set moved:
+When authorized to edit the PR body, update it in the same pass when the change set moved. Write `pr-body.md` from the live body, as `$write-pr` section 1 says, so the author's own edits survive:
 
 ```bash
 gh pr edit "$PR" --body-file pr-body.md

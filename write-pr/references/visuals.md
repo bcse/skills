@@ -100,7 +100,7 @@ Show one scenario, trim waiting time, label important events, and make the expla
 
 Use actual captures or recordings when claiming observed behavior, whether from a UI, terminal, trace, or profiling tool. Label explanatory animations, mockups, and conceptual diagrams as illustrations; they explain a model but do not prove the implementation works. Keep measured values traceable to their source.
 
-For UI changes, capture comparable before/after states and focus the viewport on the changed behavior.
+For UI changes, capture comparable before/after states before opening the PR, and focus the viewport on the changed behavior.
 
 ## Attachments
 
