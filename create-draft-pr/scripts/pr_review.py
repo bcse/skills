@@ -2,13 +2,15 @@
 """Helpers for the PR review routine. Needs `gh` logged in; run it from a clone of the PR's repository.
 
   pr_review.py wait   <PR> [--minutes N]                        print new comments until every check on the head is done
-  pr_review.py read   <PR> [--review-id ID]                     print every new comment in full, or one review
+  pr_review.py read   <PR> [--review-id ID]                     print every unresolved thread and new comment in full, or one review
   pr_review.py verify <PR> --body-file FILE [--base origin/main] check the published PR body against the file
-  pr_review.py reply  <PR> <COMMENT_ID> <FILE> [--dry-run]       reply inside a review thread
+  pr_review.py reply  <PR> <COMMENT_ID> <FILE> [--dry-run]       reply inside a review thread, then resolve it
 
 Why a script: the review APIs have traps that cost rounds. A comment is new when someone other than you posted it
 after the head commit's committer date; your own thread replies appear as COMMENTED reviews, so your login is
-skipped. Comments come from three endpoints: reviews, inline review comments, and PR timeline comments. A later round often has no
+skipped. Comments come from three endpoints: reviews, inline review comments, and PR timeline comments. The date cutoff
+hides every earlier round after a push, so `read` also prints each unresolved review thread from any round; resolution
+state and resolving exist only in GraphQL. A later round often has no
 inline comments, and its findings sit in the review body under "Additional findings" (Copilot: "Suppressed").
 Findings in those sections count. `closingIssuesReferences` shows a new `Fixes #N` about ten seconds after a body edit.
 
@@ -77,6 +79,36 @@ def new_comments(repo: str, pr: str, since: str, me: str) -> list[dict]:
     return sorted((c for c in found if c["user"] != me and c["at"] >= since), key=lambda c: c["at"])
 
 
+THREADS_QUERY = """
+query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $pr) {
+      reviewThreads(first: 100, after: $endCursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          id isResolved isOutdated path line originalLine
+          comments(first: 100) { nodes { databaseId author { login } createdAt body pullRequestReview { databaseId } } }
+        }
+      }
+    }
+  }
+}
+"""
+
+
+def unresolved_threads(repo: str, pr: str) -> list[dict]:
+    """Unresolved review threads from every round, oldest first."""
+    owner, name = repo.split("/")
+    out = gh(
+        "api", "graphql", "--paginate", "-f", f"owner={owner}", "-f", f"name={name}", "-F", f"pr={pr}",
+        "-f", f"query={THREADS_QUERY}", "--jq", ".data.repository.pullRequest.reviewThreads.nodes[]",
+    )
+    threads = [json.loads(line) for line in out.splitlines() if line.strip()]
+    for t in threads:
+        t["comments"] = t["comments"]["nodes"]
+    return sorted((t for t in threads if not t["isResolved"]), key=lambda t: t["comments"][0]["createdAt"])
+
+
 def describe(c: dict) -> str:
     return f"{c['kind']} {c['id']} by {c['user']} at {c['at']} | {c['where']}"
 
@@ -112,7 +144,8 @@ def cmd_wait(args: argparse.Namespace) -> int:
         print(f"  check {c['name']}: {c['conclusion'] or c['status']}")
     reviews = sum(c["kind"] == "review" for c in comments)
     if settled == 2:
-        print(f"CHECKS DONE on {head[:8]}: {len(comments)} new comments, {reviews} of them reviews")
+        threads = unresolved_threads(repo, args.pr)
+        print(f"CHECKS DONE on {head[:8]}: {len(comments)} new comments, {reviews} of them reviews | unresolved threads {len(threads)}")
         return 0
     print(f"TIMED OUT after {args.minutes} minutes on {head[:8]}: {len(comments)} new comments, {len(pending)} checks pending")
     return 3
@@ -145,10 +178,25 @@ def cmd_read(args: argparse.Namespace) -> int:
         return 0
     me = gh("api", "user", "--jq", ".login").strip()
     comments = new_comments(repo, args.pr, since, me)
-    print(f"head {head[:8]} committed {since} | new comments by others: {len(comments)}")
+    threads = unresolved_threads(repo, args.pr)
+    new_ids = {c["id"] for c in comments if c["kind"].startswith("inline")}
+    in_threads = {tc["databaseId"] for t in threads for tc in t["comments"]}
+    comments = [c for c in comments if not (c["kind"].startswith("inline") and c["id"] in in_threads)]
+    print(f"head {head[:8]} committed {since} | unresolved threads {len(threads)} | other new comments by others: {len(comments)}")
+    print(f"\n=== unresolved review threads, every round, oldest first: {len(threads)}")
+    for t in threads:
+        root = t["comments"][0]
+        print(f"\n##### thread of comment {root['databaseId']} | {t['path']}:{t['line'] or t['originalLine']}"
+              f"{' (outdated)' if t['isOutdated'] else ''}")
+        for tc in t["comments"]:
+            login = (tc["author"] or {}).get("login")
+            review = (tc["pullRequestReview"] or {}).get("databaseId")
+            print(f"--- comment {tc['databaseId']} by {login} at {tc['createdAt']} in review {review}"
+                  f"{' NEW' if tc['databaseId'] in new_ids else ''}\n{tc['body']}")
+    print(f"\n=== new comments since the head, outside unresolved threads: {len(comments)}")
     for c in comments:
         print(f"\n##### {describe(c)}\n{readable(c['body']) if c['kind'] == 'review' else c['body']}")
-    return 0 if comments else 3
+    return 0 if comments or threads else 3
 
 
 def cmd_verify(args: argparse.Namespace) -> int:
@@ -188,13 +236,20 @@ def cmd_verify(args: argparse.Namespace) -> int:
 def cmd_reply(args: argparse.Namespace) -> int:
     repo = repo_name(args.repo)
     text = open(args.file).read()
+    thread = next((t for t in unresolved_threads(repo, args.pr) if any(c["databaseId"] == int(args.comment_id) for c in t["comments"])), None)
     if args.dry_run:
-        print(f"would reply to comment {args.comment_id} on PR {args.pr}:\n{text[:300]}")
+        print(f"would reply to comment {args.comment_id} on PR {args.pr}, then {'resolve thread ' + thread['id'] if thread else 'find its thread already resolved'}:\n{text[:300]}")
         return 0
     # -F reads the file. With -f the body would be the literal text "@file".
     out = gh("api", f"repos/{repo}/pulls/{args.pr}/comments/{args.comment_id}/replies", "-F", f"body=@{args.file}")
     reply = json.loads(out)
     print(f"reply {reply['id']} in thread of {reply['in_reply_to_id']}: {reply['body'][:60]!r}")
+    if not thread:
+        print("thread was already resolved")
+        return 0
+    gh("api", "graphql", "-f", f"id={thread['id']}",
+       "-f", "query=mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }")
+    print(f"resolved thread {thread['id']}")
     return 0
 
 
