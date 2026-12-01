@@ -9,7 +9,7 @@ For a request to create a PR, complete section 1 and return its URL. Do not wait
 
 For an explicitly requested routine, inspect the current PR or create a draft if needed, wait until every check on the current head completes, read the new comments, validate their findings, and fix authorized in-scope defects. Push fixes only within the user's authorization. Reply to and resolve every review thread you fixed or refuted. Continue until a round brings no new findings or the agreed limit is reached.
 
-The review is triggered automatically: a GitHub hook runs the AI review on every pushed head. Never request a review.
+Where a GitHub hook runs the AI review on every pushed head, the review is triggered automatically: never request one. Copilot reviews only a PR's first head on its own; section 2 says how to get each later head reviewed.
 
 Unless the user supplies other limits, allow at most 3 review rounds and 60 minutes of waiting per round. State these defaults when starting; do not pause to ask about optional overrides. Stop starting new rounds at the limit, finish any in-progress local correction safely, and report unreviewed changes or unresolved findings without calling the loop clean.
 
@@ -61,7 +61,9 @@ gh api "repos/$REPO/pulls/$PR/reviews" --paginate \
   --jq '.[] | {id, reviewer: .user.login, commit_id, state, submitted_at}'
 ```
 
-A round is complete when `wait` exits 0. The AI review hook posts a review on every head, even one with no findings, so a round with no new review means the hook failed: report it as pending, not clean. Zero inline comments can still be a completed review. Record processed review and comment IDs and suppressed-finding dispositions in the task state.
+A round is complete when `wait` exits 0. The AI review hook posts a review on every head, even one with no findings, so a round with no new review means the hook failed: report it as pending, not clean. A failed review check can still have posted its review before the job failed: read it, and rerun the job to clear the check. Zero inline comments can still be a completed review. Record processed review and comment IDs and suppressed-finding dispositions in the task state.
+
+**Copilot** reviews automatically only when the PR opens. After each later push, list the reviews first: someone may already have requested a review of the new head. If none has `commit_id` equal to the head, run `gh pr edit "$PR" --add-reviewer @copilot`. The bot starts at once, so it never shows in `requested_reviewers` (a `review_requested` timeline event records the request); its review arrives in about 3 to 9 minutes from `copilot-pull-request-reviewer[bot]`, with inline comments from `Copilot`. A review that lands within seconds saying Copilot "was unable to review this pull request because the user who requested the review has reached their quota limit" is not a review: the requester's quota pays for it, so report the head as unreviewed and leave the retry to the user.
 
 Re-read the PR head before accepting completion; a review for an older head does not establish coverage of the new one. After a push, the hook reviews the new head; run `wait` again. If `wait` reports no new review, exits 3 (60 minutes passed), or the API fails persistently, report the pending state and end this invocation. Do not treat missing comments or an API error as a clean review, and do not create a monitor unless requested.
 
@@ -87,7 +89,7 @@ gh api "repos/$REPO/pulls/$PR/comments" --paginate \
   `gh api "repos/$REPO/pulls/comments/$ID" --jq '.body'`.
 - Record handled comment IDs alongside processed review IDs in the task state; new comment arrival alone does not establish that a review is complete.
 
-**Include body-only findings.** Findings the reviewer could not anchor to a diff line appear only in the review body, under **Additional findings**; the body's `Review findings` tally counts them along with the inline ones, so a tally above the number of root inline comments means some are there. This skill calls them suppressed findings (Copilot's name for its equivalent collapsed `Suppressed comments` block). Read every item, including those targeting code unchanged since the last review. Validate them in section 4 and fix authorized in-scope defects within the same routine. Suppression and unchanged code are not reasons to skip a finding.
+**Include body-only findings.** Findings the reviewer could not anchor to a diff line appear only in the review body, under **Additional findings**; the body's `Review findings` tally counts them along with the inline ones, so a tally above the number of root inline comments means some are there. This skill calls them suppressed findings (Copilot's name for its equivalent collapsed `Suppressed comments` block). Copilot's later rounds also list findings under `Previously missed`, often in a review that says `Findings: None` and has no inline comments; those are suppressed findings too. Read every item, including those targeting code unchanged since the last review. Validate them in section 4 and fix authorized in-scope defects within the same routine. Suppression and unchanged code are not reasons to skip a finding.
 
 Suppressed items have no inline comment ID and no resolution state, and `read` shows only the review bodies posted since the head; the task state is their only record across rounds. Track each item's source review ID, file/location, claim, and disposition, and reread an earlier review with `read --review-id`. Deduplicate the same underlying claim across inline and suppressed findings and across rounds; carry forward the prior disposition only after checking that it still holds on the current head. Count each distinct finding once. The absence of a reply thread affects how you report the outcome, not whether you investigate or fix it.
 
@@ -121,7 +123,16 @@ Run checks that demonstrate the fix and the project's required checks. Add regre
 
 ## 6. Push, reply, and resolve
 
-For every inline finding you fixed or refuted, reply **in the thread**, then resolve the thread. A fix's reply comes after its push, so it can name the pushed SHA. A top-level reply orphans the discussion from the line it is about. `scripts/pr_review.py reply` does both steps; by hand:
+Run the push as its own command and read its exit code before any reply or body edit names its commits. If it fails with `Permission denied (publickey)` and `ssh-add -l` reports no identities, push once over HTTPS with `gh`'s login, leaving the remote and the git config unchanged:
+
+```bash
+GIT_TERMINAL_PROMPT=0 git push "https://github.com/$REPO.git" "HEAD:refs/heads/$BRANCH"
+git fetch "https://github.com/$REPO.git" "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+```
+
+If the default credential helper has no GitHub login, add `-c credential.helper= -c 'credential.helper=!gh auth git-credential'` after `git`. Confirm that `gh pr view "$PR" --json headRefOid` matches `git rev-parse HEAD`. An empty agent is normal for a passphrase-protected key, so report only that the push went over HTTPS; the user does not need to run `ssh-add`.
+
+For every inline finding you fixed or refuted, reply **in the thread**, then resolve the thread. A fix's reply comes after its push, so it can name the pushed SHA. A top-level reply orphans the discussion from the line it is about. Resolve only the thread you just answered, by its root comment ID: resolving every unresolved thread at once also closes findings from a newer review that nobody has read. `scripts/pr_review.py reply` does both steps; by hand:
 
 ```bash
 gh api "repos/$REPO/pulls/$PR/comments/$COMMENT_ID/replies" -F body=@reply.txt
@@ -131,9 +142,11 @@ gh api graphql -f id="$THREAD_NODE_ID" \
 
 `-F`, not `-f`. With `-f` the comment body posts as the literal string `@reply.txt`. See `$gh-api-file-body-flag`.
 
-A good reply names the commit SHA, states what was verified and how, and is explicit when you disagreed. Include the evidence — the failing assertion, the probe output — rather than claiming the check happened. A thread repeating an earlier finding gets a reply naming the earlier comment and its disposition, then is resolved like the rest. Leave a thread unresolved, without a reply, only when its finding is unverified or outside the authorized scope, and report it as unresolved.
+A good reply names the commit SHA, states what was verified and how, and is explicit when you disagreed. Include the evidence — the failing assertion, the probe output — rather than claiming the check happened. A thread repeating an earlier finding gets a reply naming the earlier comment and its disposition, then is resolved like the rest. An unresolved thread that already holds someone else's decline: check the decline's factual claims (the named test covers what it says, the code path stays as described). If they hold, resolve the thread. If you still have a concern, reply in the thread stating what is left unprotected or wrong, and name those threads in your report. Leave a thread unresolved, without a reply, only when its finding is unverified or outside the authorized scope, and report it as unresolved.
 
-For suppressed findings without an inline thread, include the source review ID, file/location, claim, disposition, commit SHA when fixed, and verification evidence in the final report. Include those dispositions in the PR body when updating it is authorized. Do not invent a comment ID or post to an unrelated thread. Replying in existing threads does not extend to a new top-level comment.
+A thread write that answers HTTP 500 may still have posted. List the thread's replies before retrying, and edit a reply that landed rather than post a second. When writes keep failing while reads work, try the REST endpoint instead of GraphQL, and plain ASCII in place of symbols such as `×`.
+
+For suppressed findings without an inline thread, include the source review ID, file/location, claim, disposition, commit SHA when fixed, and verification evidence in the final report. The PR body describes the final patch, so the dispositions stay in the report (see `$write-pr`). Do not invent a comment ID or post to an unrelated thread. Replying in existing threads does not extend to a new top-level comment.
 
 When authorized to edit the PR body, update it in the same pass when the change set moved. Write `pr-body.md` from the live body, as `$write-pr` section 1 says, so the author's own edits survive:
 
@@ -141,7 +154,7 @@ When authorized to edit the PR body, update it in the same pass when the change 
 gh pr edit "$PR" --body-file pr-body.md
 ```
 
-Then run `scripts/pr_review.py verify`. A new `Fixes #N` shows in `closingIssuesReferences` about ten seconds after the edit, so run `verify` again if the closing issue list is empty.
+Then run `scripts/pr_review.py verify`. A new `Fixes #N` shows in `closingIssuesReferences` about ten seconds after the edit, so run `verify` again if the closing issue list is empty. If the body named commits before they reached GitHub, publish it again after the push with a real text change: an identical body does not re-render, and the hashes stay unlinked.
 
 ## 7. Loop
 
@@ -151,7 +164,7 @@ End cleanly only after reading the full completed review of the current head wit
 
 At the round or waiting limit, return the current PR URL, reviewed and current SHAs, remaining findings, and whether the latest changes still await review. Do not extend the budget automatically or label that state clean.
 
-When the loop is done, report: rounds run, distinct findings per round with inline and suppressed sources identified, which you accepted and which you refuted and why, the verification evidence, and whether CI ran tests.
+Before reporting, fetch the review threads again: the user may resolve threads in the web UI while the loop runs. When the loop is done, report: rounds run, distinct findings per round with inline and suppressed sources identified, which you accepted and which you refuted and why, the verification evidence, and whether CI ran tests.
 
 **Leave the PR in draft.** Do not run `gh pr ready`. Inviting human reviewers is the author's call — they may want another look at the diff, a live test run, or a decision on something you escalated before anyone is notified. Report the actual outcome: clean, findings refuted, pending review, or budget reached. Only a clean outcome supports saying the review loop is complete.
 

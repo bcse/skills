@@ -82,11 +82,27 @@ A fixed SVG suits a multi-stage flow. Mermaid lays a long chain out as one tall 
 - **Size:** set a `viewBox` about 1100 to 1200 units wide with matching `width` and `height`, and keep text at 13 units or larger so it stays readable at the PR's content width.
 - **Fonts:** use system stacks, such as `-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif`, and a monospace stack for code. GitHub shows the file as an image, which cannot load web fonts.
 - **Layout:** one labelled panel per stage, left to right, with the boxes top to bottom inside it. Put the arrow between stages on the header row, where it reads as stage to stage.
-- **Meaning:** tell steps from checks with colour and a legend that states what a failed check does.
+- **Meaning:** tell steps from checks with colour and a legend that states what a failed check does. Show behavior as states and short labels; a box filled with a sentence reads as prose in a frame.
+- **Text:** SVG collapses repeated spaces, so separate parts of a title with a middle dot (`·`). Give a label that crosses a line a halo (a stroke in the background colour, `paint-order: stroke`) so the line never strikes through it.
 - **Accessibility:** add `<title>` and `<desc>` inside the SVG, and alt text on the Markdown image.
 - **Source:** the SVG is its own source. Write it by hand, or with a throwaway generator in the scratch directory.
 
+A scope panel, the stage pipeline with each box coloured new, changed, unchanged, or removed, shows where a change lands. Check every "unchanged" box against `git diff --numstat <base>`, and every "Before" state against the base branch rather than an earlier state of the PR branch.
+
 Show it with `scripts/rasterize_svg.mjs` and open the light and the dark PNG. Check the order, every label, and that no text touches a box edge. Keep the SVG out of the repository unless the user asks for it there; the attachment is the published copy.
+
+### Sequence SVG
+
+A stage layout fits a pipeline, not a conversation between systems. Packing a request that crosses components into a grid of boxes, with steps zigzagging between columns, confuses the reader. Draw it as a sequence:
+
+- One vertical lifeline per component, in the same order in every image.
+- One message per row, about 60 units apart, each a numbered arrow: solid for a request, dashed for a reply, coloured by the component that handles it.
+- Before and After as two separate images with the same lifelines, and the step that differs highlighted (an amber step number, or a tinted band for an error branch).
+- Step circles clear of the label above the arrow, about 20 units.
+
+### Matrix SVG
+
+For behavior that varies by input, put the inputs in columns and what the receiver gets in rows, with a pill in each cell: filled for present or bound, dashed grey for hidden or absent, a third colour for added. The cells carry the meaning, so no cell needs a sentence.
 
 ## Videos and animated sequences
 
@@ -112,9 +128,9 @@ Embed the uploaded main image or video beside its explanation in the PR body, wi
 
 ### Attach an image with `gh`
 
-`gh pr edit` uploads images and rewrites the body's reference to the upload. SVG files upload as images.
+`gh pr edit` uploads images and rewrites the body's reference to the upload. SVG files upload as images. On a later edit, leave images that are already hosted as their `user-attachments` URLs and attach only new or replaced files.
 
 1. Put the image next to the body file and reference it as `![alt text](./diagram.svg)`. A `#` in the body reference stops the rewrite, and `gh` then appends a duplicate image.
 2. Publish with the alt text on the flag: `gh pr edit N --body-file body.md --attach './diagram.svg#alt text'`. Run it from the body file's directory.
-3. Read the body back with `gh pr view N --json body`. It holds one `user-attachments` URL per image, no `./` paths, no appended duplicates, and unchanged text elsewhere.
+3. Read the body back with `gh pr view N --json body`. It holds one `user-attachments` URL per image, no `./` paths, no appended duplicates, and unchanged text elsewhere. The images appear in body order, so match each URL to its source by that order.
 4. Download the asset to confirm it. The first request, sent with the `gh auth token`, answers with a redirect. Fetch the `Location` URL without the token, because forwarding it makes the storage host answer 403. Expect `image/svg+xml` and a file that `cmp` matches to the source.

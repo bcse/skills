@@ -9,7 +9,9 @@ Make the change easy to understand at a glance: the problem, the new behavior, t
 
 ## 1. Inspect the change and the existing explanation
 
-Read the diff against the intended base, the repository's PR template, and the available validation results. For an existing PR, fetch the live title and body with `gh pr view <PR> --json title,body` and edit that text: the author may have rewritten it since it was published, so a local draft is stale. Keep its language, headings, and formatting, change only the passages the new commits affect, and keep the title unless asked to change it.
+Read the diff against the intended base, the repository's PR template, and the available validation results. For an existing PR, fetch the live title and body with `gh pr view <PR> --json title,body` and edit that text: the author may have rewritten it since it was published, so a local draft is stale. Keep its language, headings, and formatting, change only the passages the new commits affect, and keep the title unless asked to change it. When the final scope has outgrown the title, propose a new one in the same message as the revised body.
+
+After a rebase, every commit hash in the body changes. Map old hashes to new ones by position, after checking that the commit subjects match one to one. Replace full 40-character hashes (in blob links) before short ones, and replace only tokens in that map, so attachment URLs keep their IDs. A claim that a check ran on the old head now says it ran before the rebase.
 
 Apply `writing-for-human` for plain technical English. Its local guidance is sufficient for routine PR writing. Use familiar words, accurate software terms, and short labels; preserve code, commands, identifiers, and quoted output exactly. Formal ASD-STE100 certification or dictionary verification is outside this workflow unless the user requests it.
 
@@ -24,13 +26,15 @@ Choose the view before writing the long explanation. Images and videos are avail
 | What the change needs to explain | View to include |
 | --- | --- |
 | A lifecycle, ownership boundary, interaction, or data flow | Before/after diagram, sequence diagram, or flow sketch: Mermaid for a short chain, a fixed SVG for stages, groups, or a look that holds in every theme |
+| A request that crosses components, such as client, gateway, service, and storage | Sequence SVG: one lifeline per component, one numbered arrow per message; separate Before and After images |
+| How behavior differs across inputs, modes, or settings | Matrix: inputs as columns, outcomes as rows, a state in each cell |
 | Measured benefits and costs | Before/after table with units, workload, and limits; add a generated chart image when the pattern matters |
 | Branches, decisions, or a small code transformation | Pseudocode or a conceptual diff |
 | Behavior over time, such as memory release, retries, a migration, or a CLI workflow | Looping animated SVG for an explanatory illustration; short video, GIF, or annotated sequence of frames for captured behavior |
 | UI appearance or interaction | Screenshot comparison or a short recording |
 | One simple behavior that a sentence fully explains | A short sentence; add a visual only if it adds information |
 
-Use the smallest view that answers the question. Different views should explain different things. For example, a process diagram explains memory ownership; a measurement table shows memory and latency.
+Use the smallest view that answers the question. Different views should explain different things. For example, a process diagram explains memory ownership; a measurement table shows memory and latency. Every visual helps a reviewer understand or decide something; a size or churn chart (lines changed per topic) does neither and can disagree with the PR's own line counts.
 
 For tree examples, fixed or animated SVG diagrams and other custom images, videos, screenshots, or attachment handling, read [Visual reference](references/visuals.md) when using that format.
 
@@ -45,13 +49,19 @@ Follow the repository's template. Otherwise use this reading order:
 3. **Results and tradeoffs:** a compact comparison when measurements exist. Keep operational changes, breaking changes, and material limits visible.
 4. **Validation:** commands actually run, observed results, and relevant environment or revision. Distinguish completed checks from proposed work.
 
+For a PR with several topics, add a review map (topic, result for the user, where to start reading, commits) and, when reviewers might reopen settled questions, a decisions table (decision, reason, evidence).
+
+The body describes the final patch, not how it got there. Leave out review rounds and review findings; a tradeoff a review surfaced stays as a plain tradeoff, and a group of commits is named for what the commits do ("Fixes", "Later changes"). Name a comparison baseline by what it is ("a TypeScript port of the same algorithms"), since reviewers cannot open a local branch that was never pushed, and compare against the base, not against an earlier head of this PR. When a baseline has no value for a row, keep one table, write `N/A*` in the cell, and explain the asterisk in one line after the table.
+
 Omit sections that add nothing: a small fix may need only Summary and Validation. Keep the core diagram, when the change needs one, and the key results visible. Put long reviewer guides, secondary diagrams, raw measurements, and extended rationale in `<details>` sections or linked references. Use named table headers and short cells. Use prose for reasoning rather than putting paragraphs into table cells.
 
 Name every commit of the PR in the body by its bare hash, which GitHub turns into a link; a hash in backticks stays plain text. For one commit, a sentence such as "All of it is in one commit, 0670c329." is enough. Name a commit in another repository as `owner/repo@hash`, also outside backticks, which GitHub links the same way. `create-draft-pr`'s `verify` fails a body that leaves a commit out, so write the hashes before the PR is created.
 
+GitHub autolinks a reference only when it stands alone. In CJK text, put an ASCII space on both sides of a hash: full-width punctuation touching it, as in `commit：0670c329`, leaves it plain text. When the repository autolinks eBug codes, name an eBug the same way, as bare `ebug:<CODE>`: lowercase prefix, no space after the colon, no backticks, followed by a space or the line end.
+
 Use a Conventional Commit title: `type(scope): Imperative description`, as in the `conventional-commits` skill. Scope is optional; mark breaking changes with `!`. Match the final scope, keep it near 50 characters, start the description with a capital letter, and omit the final period.
 
-Keep validation claims tied to evidence. Mock tests, live tests, and production observations are distinct. Mark checklist items complete only after the work is complete; omit empty boilerplate.
+Keep validation claims tied to evidence. Mock tests, live tests, and production observations are distinct; group the evidence by level. Take counts from a fresh run, not from an earlier version of the body. Mark checklist items complete only after the work is complete; omit empty boilerplate.
 
 Claim TDD only when execution records establish the sequence. Report the test and command run before the implementation with the failure that shows the missing behavior (an unrelated setup failure does not count), then the same test passing afterward, then any refactor with the checks that passed after it. Describe tests added after the implementation as regression coverage. If the sequence is unknown, say it is unverified. Do not invent earlier failures, logs, or test counts.
 
@@ -83,6 +93,8 @@ Run a glance check on the body: from the headings, visible visuals, and short ca
 
 ## 5. Deliver or publish the requested update
 
-For a draft-only request, return the draft and local artifacts. For an authorized PR update, publish the revised title and body, then read them back to confirm the visuals, tables, results, and limitations survived the update.
+For a draft-only request, return the draft and local artifacts. For an authorized PR update, fetch the live body again just before publishing and compare it with the text you edited (`gh pr view --json body` adds one trailing newline). If someone changed it meanwhile, apply your edits to the new text. Publish the revised title and body, then read them back to confirm the visuals, tables, results, and limitations survived the update.
+
+Check the rendered `body_html` (`gh api repos/<owner>/<repo>/pulls/<PR> -H 'Accept: application/vnd.github.html+json' --jq .body_html`): it holds one commit link per commit the body names, and a link for each other autolinked reference. `create-draft-pr`'s `verify` prints the commit-link count but passes on zero, so compare the count yourself.
 
 **Done when:** the delivered draft or saved PR matches the inspected version. Report the link and any material verification gap briefly.
