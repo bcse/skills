@@ -13,7 +13,18 @@ Read the diff against the intended base, the repository's PR template, and the a
 
 After a rebase, every commit hash in the body changes. Map old hashes to new ones by position, after checking that the commit subjects match one to one. Replace full 40-character hashes (in blob links) before short ones, and replace only tokens in that map, so attachment URLs keep their IDs. A claim that a check ran on the old head now says it ran before the rebase.
 
-Apply `writing-for-human` for plain technical English. Its local guidance is sufficient for routine PR writing. Use familiar words, accurate software terms, and short labels; preserve code, commands, identifiers, and quoted output exactly. Formal ASD-STE100 certification or dictionary verification is outside this workflow unless the user requests it.
+### Language and who writes the prose
+
+Write a new body in Taiwan Traditional Chinese (台灣繁體中文) unless the user names another language. An existing body keeps the language it is in. The title stays a Conventional Commit in the language of the repository's commit subjects. Code, commands, identifiers, and quoted output stay exactly as they are in any language.
+
+For a Chinese body, have Gemini 4 Neon write the prose when the host can start it as a delegate, since its Taiwan Chinese reads more naturally than Claude's. The work splits in two:
+
+1. **Gemini 4 Neon writes.** It reviews the diff against the base itself and writes the description to a scratch file. Brief it in English with the user's request and what it cannot find out alone: the repository path, the branch and its base, the output path, what it must not touch (the repository, the PR on GitHub), and where the validation results are. Add no style, vocabulary, section, or format rules of your own, and no Chinese: they steer its writing, which is what the delegation is meant to avoid.
+2. **Fable or Opus finishes.** Edit, reorganize, and extend its text as the PR needs, but keep its vocabulary: use the terms and phrasings it chose for each concept, in the text you add as well, and do not swap in your own wording for something it already named. Check the facts against the diff and the evidence, fix the format the later sections require (bare commit hashes with a space on each side, tables, links, the attribution line), and add the visuals from sections 2 and 4. Captions and labels inside a visual use the same vocabulary. Report what the writer changed or questioned, and what you changed.
+
+If Gemini 4 Neon is not available, say so and write the Chinese body yourself.
+
+Apply `writing-for-human` to the text you write or edit, in either language. Its local guidance is sufficient for routine PR writing. Its rules are about the reader, not about English: one idea per sentence, a condition before its instruction, one term per concept, familiar words, accurate software terms, short labels, and lists, tables, and prose each for what they suit. In Chinese, "one term per concept" means the term Gemini chose. Two of its points are English-only and do not carry over: the 25-word sentence check and ASD-STE100, whose formal certification or dictionary verification is outside this workflow in any language unless the user requests it.
 
 When updating a PR, carry forward each useful diagram, chart, table, image, and video. Update affected labels and values in place. Move supporting detail into an expandable section when it interrupts the main explanation. Replace an obsolete visual with one that answers the same reviewer question. Remove a visual only when it is incorrect, redundant, or the user requests removal; record the specific reason. Reduce repeated prose before removing useful visual information.
 
