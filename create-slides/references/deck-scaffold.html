@@ -1,8 +1,11 @@
+<!doctype html>
 <!--
   Deck scaffold. Copy this file, replace the palette and the slides, publish it
-  with the Artifact tool. Structure, present mode, paging and the progress bar
-  are all verified working; change the palette and type freely, but keep the
-  .unit > .slide + .notes structure, since present mode snaps on .unit.
+  as an artifact. Structure, present mode, paging, the progress bar, the slide
+  map, the notes and the print/PDF path are all verified working; change the
+  palette and type freely, but keep the .unit > .slide + .notes structure, since
+  present mode snaps on .unit, and keep each slide's .rail .sect and h1/h2, since
+  the slide map reads them.
 
   The palette below is a placeholder. Replace it with one chosen for the subject
   (load the artifact-design skill). It commits to a single dark world, which is
@@ -10,11 +13,24 @@
   full token set on bare :root and redefine only the tokens under both
   @media (prefers-color-scheme: dark) guarded as :root:not([data-theme="light"])
   and :root[data-theme="dark"].
+
+  Fonts are static files from @fontsource on jsDelivr, one stylesheet per weight.
+  Keep them static: Chrome puts a variable font into a PDF only as Type 3
+  drawings, not as an embedded font, and Google Fonts css2 serves variable files.
 -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Deck Name</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<meta name="claude:search" content="Two to four plain sentences: what the deck covers, that it is a slide deck with a present mode, speaker notes and a PDF export, and how it looks.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bricolage-grotesque@5.3.2/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bricolage-grotesque@5.3.2/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bricolage-grotesque@5.3.2/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5.3.2/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5.3.2/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.3.1/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.3.1/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.3.1/700.css">
 
 <style>
 :root{
@@ -42,7 +58,7 @@
 
 *{box-sizing:border-box}
 body{
-  background:var(--ground); color:var(--ink);
+  margin:0; background:var(--ground); color:var(--ink);
   font-family:var(--f-body); font-size:16px; line-height:1.5;
   -webkit-font-smoothing:antialiased;
 }
@@ -60,6 +76,8 @@ body{
   border:1px solid var(--rule); border-radius:2px; padding:8px 13px; cursor:pointer;
 }
 .ctl:hover{ color:var(--accent); border-color:var(--accent-deep) }
+.ctl:disabled{ opacity:.5; cursor:progress }
+[hidden]{ display:none !important }
 
 /* ---------- present mode ----------
    The document stays the scroller, so the scroll listener, progress bar and
@@ -70,7 +88,6 @@ body{
   font-family:var(--f-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase;
   color:var(--dim); font-variant-numeric:tabular-nums;
 }
-#counter[hidden]{ display:none }
 #counter b{ color:var(--accent); font-weight:500 }
 
 html[data-present]{ scroll-snap-type:y mandatory }
@@ -83,23 +100,26 @@ html[data-present] .slide{
 }
 html[data-present] .notes,
 html[data-present] .hint,
+html[data-present] #map,
 html[data-present] #controls{ display:none !important }
 
-/* ---------- layout ---------- */
+/* ---------- layout ----------
+   Every width query also lists print: while printing, Chrome matches
+   min-width against roughly 768px even on a 1280px page. */
 .wrap{
   max-width:1240px; margin:0 auto;
   padding-inline:20px; padding-block:40px 90px;
   display:flex; flex-direction:column; gap:34px;
 }
-.unit{ display:flex; flex-direction:column; gap:16px }
+.unit{ display:flex; flex-direction:column; gap:16px; min-width:0 }
 
 .slide{
   position:relative; background:var(--panel);
   padding:32px 26px 38px;
   display:flex; flex-direction:column; gap:30px;
-  scroll-margin-top:16px;
+  scroll-margin-top:16px; min-width:0;
 }
-@media (min-width:900px){
+@media (min-width:900px), print{
   .slide{ min-height:min(650px,80vh); padding:46px 66px 56px; gap:40px }
 }
 /* two registration marks, the only ornament */
@@ -127,7 +147,7 @@ h3{
   font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent);
 }
 
-.face{ display:flex; flex-direction:column; gap:32px; flex:1; justify-content:center }
+.face{ display:flex; flex-direction:column; gap:32px; flex:1; justify-content:center; min-width:0 }
 
 ul.pts{ margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:20px }
 ul.pts li{
@@ -147,7 +167,7 @@ ul.pts li b{ color:var(--ink); font-weight:700 }
 }
 
 .two{ display:grid; gap:40px; align-items:center }
-@media (min-width:880px){
+@media (min-width:880px), print{
   .two{ grid-template-columns:1fr 1fr }
   .two.wide-l{ grid-template-columns:1.2fr 1fr }
   .two.wide-r{ grid-template-columns:1fr 1.2fr }
@@ -160,7 +180,7 @@ code{
 
 /* ---------- comparison tiles ---------- */
 .tiles{ display:grid; gap:14px }
-@media (min-width:760px){ .tiles-5{ grid-template-columns:repeat(5,1fr) } .tiles-3{ grid-template-columns:repeat(3,1fr) } }
+@media (min-width:760px), print{ .tiles-5{ grid-template-columns:repeat(5,1fr) } .tiles-3{ grid-template-columns:repeat(3,1fr) } }
 .tile{
   background:var(--lift); border-top:2px solid var(--accent-deep);
   padding:20px 18px 22px; display:flex; flex-direction:column; gap:9px;
@@ -223,18 +243,131 @@ figcaption{
 .svg-line.key{ stroke:var(--accent); stroke-width:2.2; opacity:1 }
 .svg-line.dash{ stroke-dasharray:5 4; opacity:.45 }
 
-/* ---------- notes: off the panel, in the body face, receding ---------- */
+/* ---------- decoration for a sparse face ----------
+   A face of short bullets leaves the right half of a wide slide empty. Put an
+   aria-hidden line drawing there: <div class="face has-deco"> with h2, the
+   bullets, then <div class="deco" aria-hidden="true"><svg ...></div>. Add
+   .top to the deco to sit it beside the headline instead (a title slide). */
+.deco{ display:none }
+@media (min-width:1000px), print{
+  .face.has-deco{
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,clamp(260px,30vw,440px));
+    column-gap:clamp(40px,5vw,96px); row-gap:32px; align-content:center;
+  }
+  .face.has-deco > h2{ grid-column:1 / -1 }
+  .face.has-deco > .deco{ display:block; grid-column:2; grid-row:2; align-self:center }
+  .face.has-deco > .deco.top{ grid-row:1 }
+  .deco svg{ width:100%; height:auto; display:block; overflow:visible; color:var(--muted) }
+  html[data-present] .face.has-deco{ grid-template-columns:minmax(0,1fr) minmax(0, min(32vw, 52vh)) }
+}
+
+/* ---------- present-mode type ----------
+   Bounded by whichever of width or height runs out first, so a slide grows on
+   a big screen and still fits a short one. The scrolling page keeps the
+   clamps above. */
+html[data-present] h1{ font-size:max(3.2rem, min(9vw, 13vh)) }
+html[data-present] h2{ font-size:max(1.9rem, min(4.4vw, 6.6vh)) }
+html[data-present] ul.pts li,
+html[data-present] .lede{ font-size:max(1.2rem, min(2.3vw, 3.6vh)) }
+html[data-present] ul.pts{ gap:max(20px, min(1.6vw, 2.6vh)) }
+html[data-present] .face{ gap:max(32px, min(2.6vw, 4vh)) }
+html[data-present] .tile b{ font-size:max(1.1rem, min(1.9vw, 2.9vh)) }
+html[data-present] .tile span{ font-size:max(1rem, min(1.55vw, 2.4vh)) }
+html[data-present] .ladder .w{ font-size:max(1.1rem, min(1.9vw, 2.9vh)) }
+html[data-present] .bub{ font-size:max(1.1rem, min(1.8vw, 2.8vh)) }
+html[data-present] figcaption{ font-size:max(1.02rem, min(1.6vw, 2.5vh)) }
+html[data-present] .rail{ font-size:max(12px, min(.9vw, 1.4vh)) }
+
+/* ---------- notes: off the panel, in the body face, receding ----------
+   Written for a fast read: one key line, then a collapsed section per topic
+   whose summary states the point, nested when a topic has parts, then the
+   sources. A reader stops at the depth they need. */
 .notes{
   border-left:1px solid var(--rule); padding:4px 0 4px 22px; margin-left:2px;
   display:flex; flex-direction:column; gap:11px; max-width:80ch;
 }
-.notes[hidden]{ display:none !important }
 .notes h4{
   margin:0; font-family:var(--f-mono); font-weight:400; font-size:10.5px;
   letter-spacing:.18em; text-transform:uppercase; color:var(--dim);
 }
-.notes p{ margin:0; font-size:1.02rem; color:var(--muted); line-height:1.6 }
-.notes p b{ color:var(--ink-soft); font-weight:600 }
+.notes p, .notes li{ margin:0; font-size:1.02rem; color:var(--muted); line-height:1.6 }
+.notes ul{ margin:0; padding-left:1.2em; display:flex; flex-direction:column; gap:4px }
+.notes p b, .notes li b{ color:var(--ink-soft); font-weight:600 }
+.notes p.key{ font-size:1.08rem; color:var(--ink-soft) }
+.notes p.src{ font-size:.9rem; color:var(--dim) }
+.notes details{ border-top:1px solid var(--rule); padding-top:9px }
+.notes details details{ border-top:0; padding-top:0; padding-left:14px; border-left:1px solid var(--rule) }
+.notes details > :not(summary){ margin-top:10px }
+.notes summary{
+  cursor:pointer; list-style:none; position:relative; padding-left:18px;
+  font-size:1rem; color:var(--muted); line-height:1.7;
+}
+.notes summary::-webkit-details-marker{ display:none }
+.notes summary::before{
+  content:""; position:absolute; left:2px; top:.62em;
+  border-style:solid; border-width:5px 0 5px 7px;
+  border-color:transparent transparent transparent var(--accent-deep);
+  transition:transform .15s;
+}
+.notes details[open] > summary::before{ transform:rotate(90deg) }
+.notes summary:hover{ color:var(--ink-soft) }
+.notes summary b{ color:var(--ink-soft); font-weight:600 }
+@media (prefers-reduced-motion:reduce){ .notes summary::before{ transition:none } }
+
+/* ---------- slide map ----------
+   One evenly spaced tick per slide in the left gutter. The slide being read is
+   the solid accent tick, slides on screen are drawn deeper, pointing at the
+   rail fans the ticks out, and a hover or focus card names the slide. Hidden
+   where the gutter is too narrow to hold it. */
+#map{ display:none }
+@media (min-width:1340px){
+  #map{
+    display:block; position:fixed; z-index:50; top:50%; transform:translateY(-50%);
+    left:max(12px, calc((100vw - 1240px) / 2 - 44px));
+  }
+}
+#map ol{ list-style:none; margin:0; padding:0 }
+#map a{ position:relative; display:flex; align-items:center; width:36px; height:14px }
+#map a::before{
+  content:""; height:2px; width:10px; border-radius:1px; background:var(--rule);
+  transition:width .15s, background-color .15s;
+}
+#map a.seen::before{ width:14px; background:var(--dim) }
+#map a[aria-current]::before{ width:22px; background:var(--accent) }
+#map:hover a::before{ width:16px }
+#map:hover a.seen::before{ width:22px }
+#map:hover a[aria-current]::before{ width:30px }
+#map a:hover::before,
+#map a:focus-visible::before{ background:var(--ink-soft) }
+#map a[aria-current]:hover::before,
+#map a[aria-current]:focus-visible::before{ background:var(--accent) }
+#map a:focus-visible{ outline-offset:0 }
+#map .card{
+  position:absolute; left:44px; top:50%; transform:translateY(-50%);
+  width:max-content; max-width:340px; padding:10px 14px;
+  background:var(--lift); border:1px solid var(--rule); color:var(--ink);
+  font-family:var(--f-display); font-size:14px; font-weight:500; line-height:1.45;
+  opacity:0; visibility:hidden; pointer-events:none; transition:opacity .12s, visibility .12s;
+}
+#map .card i{
+  display:block; margin-bottom:3px; font-style:normal;
+  font-family:var(--f-mono); font-size:11px; letter-spacing:.1em; color:var(--accent);
+}
+#map a:hover .card,
+#map a:focus-visible .card{ opacity:1; visibility:visible }
+@media (prefers-reduced-motion:reduce){ #map a::before, #map .card{ transition:none } }
+
+/* ---------- print and PDF ----------
+   The present-mode slides, one 16:9 page each, without notes or controls. The
+   script turns present mode on for the print, so the type matches the
+   projector. */
+@page{ size:1280px 720px; margin:0 }
+@media print{
+  html,body{ background:var(--ground); -webkit-print-color-adjust:exact; print-color-adjust:exact }
+  #progress,#counter,#controls,#map,.notes,.hint{ display:none !important }
+  .slide{ height:100vh; min-height:0; overflow:hidden }
+  .unit + .unit{ break-before:page }
+}
 
 .hint{
   font-family:var(--f-mono); font-size:11px; letter-spacing:.1em;
@@ -247,8 +380,10 @@ figcaption{
 <div id="controls">
   <button id="present-btn" class="ctl" type="button">Present</button>
   <button id="notes-toggle" class="ctl" type="button" aria-pressed="true">Notes on</button>
+  <button id="pdf-btn" class="ctl" type="button">PDF</button>
 </div>
 <div id="counter" hidden aria-live="polite"><b>01</b> / 02 &nbsp;&nbsp; Esc to exit</div>
+<nav id="map" aria-label="Slides"><ol></ol></nav>
 
 <div class="wrap">
 
@@ -263,26 +398,40 @@ figcaption{
 </section>
 <aside class="notes">
   <h4>Notes</h4>
-  <p>What the presenter says here. Everything the afar test cut from the face.</p>
+  <p class="key">What the presenter says here, in one or two sentences.</p>
+  <details>
+    <summary><b>A topic</b>: the point of this section, stated in the summary</summary>
+    <p>Everything the afar test cut from the face, grouped by topic.</p>
+  </details>
 </aside>
 </div>
 
-<!-- Claim slide -->
+<!-- Claim slide, with a decoration in the space the bullets leave -->
 <div class="unit">
 <section class="slide" id="s2">
   <div class="rail"><span class="sect">Section</span><span class="num">02</span></div>
-  <div class="face">
+  <div class="face has-deco">
     <h2>One claim, ten words or fewer.</h2>
     <ul class="pts">
       <li>A short line supporting the claim.</li>
       <li>A second line. <b>Bold</b> the phrase that matters.</li>
       <li>A third. Stop at four.</li>
     </ul>
+    <div class="deco" aria-hidden="true"><svg viewBox="0 0 400 300"><rect x="40" y="40" width="150" height="90" class="svg-node"/><rect x="210" y="170" width="150" height="90" class="svg-node-key"/><path d="M190 85 H280 V170" class="svg-line key"/><path d="M115 130 V215 H210" class="svg-line dash"/></svg></div>
   </div>
 </section>
 <aside class="notes">
   <h4>Notes</h4>
-  <p>The detail, the caveats, the numbers, the history. None of this is on the face.</p>
+  <p class="key">The answer this slide gives, in one sentence.</p>
+  <details>
+    <summary><b>Why</b>: the reason, stated in the summary</summary>
+    <p>The detail, the caveats, the numbers. None of this is on the face.</p>
+    <details>
+      <summary><b>A part</b>: nest a section when a topic has parts</summary>
+      <p>Deeper detail that only some readers need.</p>
+    </details>
+  </details>
+  <p class="src">Sources: the files, issues and commits this slide is checked against.</p>
 </aside>
 </div>
 
@@ -311,15 +460,58 @@ figcaption{
     return best;
   }
 
+  // Slide map: one link per slide, labelled with its number, section and title.
+  var mapList = document.querySelector('#map ol');
+  var mapLinks = slides.map(function(s, i){
+    var sect = s.querySelector('.rail .sect').textContent;
+    var title = s.querySelector('h1, h2').innerText.replace(/\s*\n\s*/g, ' ');
+    var li = document.createElement('li');
+    var a = document.createElement('a');
+    a.href = '#' + s.id;
+    a.setAttribute('aria-label', pad(i + 1) + ' ' + title);
+    var card = document.createElement('span');
+    card.className = 'card';
+    card.setAttribute('aria-hidden', 'true');
+    var label = document.createElement('i');
+    label.textContent = pad(i + 1) + ' · ' + sect;
+    card.appendChild(label);
+    card.appendChild(document.createTextNode(title));
+    a.appendChild(card);
+    a.addEventListener('click', function(e){
+      e.preventDefault();
+      s.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
+    });
+    li.appendChild(a);
+    mapList.appendChild(li);
+    return a;
+  });
+
   function update(){
     var max = document.documentElement.scrollHeight - window.innerHeight;
     var pct = max > 0 ? (window.scrollY / max) * 100 : 0;
     bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    // The slide being read is the last one whose top has passed 40% of the
+    // screen, so reading a long note keeps its slide marked.
+    var reading = 0;
+    slides.forEach(function(s, i){
+      var r = s.getBoundingClientRect();
+      if (r.top <= window.innerHeight * 0.4) reading = i;
+      mapLinks[i].classList.toggle('seen', r.bottom > 0 && r.top < window.innerHeight);
+    });
+    mapLinks.forEach(function(a, i){
+      if (i === reading) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
+    });
     if (presenting){
       count.innerHTML = '<b>' + pad(current() + 1) + '</b> / ' + pad(slides.length)
                       + ' &nbsp;&nbsp; Esc to exit';
     }
   }
+
+  /* Fullscreen is requested but not required: inside an embed that refuses it,
+     present mode still snaps one slide per screen, so the button never does
+     nothing. Esc is bound manually because that path fires no event. */
+  var presenting = false;
   update();
   window.addEventListener('scroll', update, {passive:true});
   window.addEventListener('resize', update);
@@ -334,11 +526,6 @@ figcaption{
   }
   btn.addEventListener('click', function(){ setNotes(!shown); });
 
-  /* Fullscreen is requested but not required: inside an embed that refuses it,
-     present mode still snaps one slide per screen, so the button never does
-     nothing. Esc is bound manually because that path fires no event. */
-  var presenting = false;
-
   function enterPresent(){
     if (presenting) return;
     presenting = true;
@@ -346,7 +533,7 @@ figcaption{
     count.hidden = false;
     var req = root.requestFullscreen || root.webkitRequestFullscreen;
     if (req){
-      try { var r = req.call(root); if (r && r.catch) r.catch(function(){}); } catch (e) {}
+      var r = req.call(root); if (r && r.catch) r.catch(function(){});
     }
     slides[current()].scrollIntoView({behavior:'auto', block:'start'});
     update();
@@ -362,7 +549,7 @@ figcaption{
     if (document.fullscreenElement || document.webkitFullscreenElement){
       var ex = document.exitFullscreen || document.webkitExitFullscreen;
       if (ex){
-        try { var r = ex.call(document); if (r && r.catch) r.catch(function(){}); } catch (e) {}
+        var r = ex.call(document); if (r && r.catch) r.catch(function(){});
       }
     }
     update();
@@ -375,6 +562,41 @@ figcaption{
   }
   document.addEventListener('fullscreenchange', onFsChange);
   document.addEventListener('webkitfullscreenchange', onFsChange);
+
+  // Printing (Ctrl+P, or the PDF button in a plain browser tab) uses the
+  // present-mode layout.
+  window.addEventListener('beforeprint', function(){ root.setAttribute('data-present', ''); });
+  window.addEventListener('afterprint', function(){ if (!presenting) root.removeAttribute('data-present'); });
+
+  // A claude.ai artifact's frame blocks print, so there the button saves a PDF
+  // rendered ahead by render-pdf.mjs and uploaded as an asset. PDF_URL changes
+  // with every render; republish the page with the new one. Empty hides the
+  // button on claude.ai. The artifact must declare {assets:{}, downloads:true}.
+  var PDF_URL = '';
+  var PDF_NAME = 'deck.pdf';
+  var pdfBtn = document.getElementById('pdf-btn');
+  var downloads = null;
+  var hosted = !!(window.claude && window.claude.use);
+  pdfBtn.hidden = hosted;
+  if (hosted){
+    window.claude.use('downloads').then(function(d){ downloads = d; pdfBtn.hidden = !d || !PDF_URL; });
+  }
+  function flash(text){
+    pdfBtn.textContent = text;
+    setTimeout(function(){ pdfBtn.textContent = 'PDF'; }, 3000);
+  }
+  pdfBtn.addEventListener('click', function(){
+    if (!hosted){ window.print(); return; }
+    pdfBtn.disabled = true;
+    fetch(PDF_URL)
+      .then(function(r){ if (!r.ok) throw {code:'fetch_' + r.status}; return r.blob(); })
+      .then(function(blob){ return downloads.save({filename:PDF_NAME, data:blob}); })
+      .catch(function(e){
+        if (e && e.code === 'declined') return;
+        flash(e && e.code === 'host_unavailable' ? 'Open in a browser' : 'PDF failed');
+      })
+      .then(function(){ pdfBtn.disabled = false; });
+  });
 
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -392,7 +614,8 @@ figcaption{
   document.addEventListener('keydown', function(e){
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     var t = e.target;
-    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON' || t.isContentEditable)) return;
+    // SUMMARY: Space and Enter open a notes section instead of paging.
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON' || t.tagName === 'SUMMARY' || t.isContentEditable)) return;
 
     if (e.key === 'Escape'){ if (presenting){ e.preventDefault(); exitPresent(); } return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ' || e.key === 'j'){
@@ -407,3 +630,4 @@ figcaption{
   });
 })();
 </script>
+</html>
