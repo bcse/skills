@@ -17,10 +17,10 @@ After a rebase, every commit hash in the body changes. Map old hashes to new one
 
 Write a new body in Taiwan Traditional Chinese (台灣繁體中文) unless the user names another language. An existing body keeps the language it is in. The title stays a Conventional Commit in the language of the repository's commit subjects. Code, commands, identifiers, and quoted output stay exactly as they are in any language.
 
-For a Chinese body, have Gemini 4 Neon write the prose when the host can start it as a delegate, since its Taiwan Chinese reads more naturally than Claude's. The work splits in two:
+For a Chinese body, have Gemini 4 Neon write the prose when the host can start it as a delegate.
 
 1. **Gemini 4 Neon writes.** It reviews the diff against the base itself and writes the description to a scratch file. Brief it in English with the user's request and what it cannot find out alone: the repository path, the branch and its base, the output path, what it must not touch (the repository, the PR on GitHub), and where the validation results are. Add no style, vocabulary, section, or format rules of your own, and no Chinese: they steer its writing, which is what the delegation is meant to avoid.
-2. **Fable or Opus finishes.** Edit, reorganize, and extend its text as the PR needs, but keep its vocabulary: use the terms and phrasings it chose for each concept, in the text you add as well, and do not swap in your own wording for something it already named. Check the facts against the diff and the evidence, fix the format the later sections require (bare commit hashes with a space on each side, tables, links, the attribution line), and add the visuals from sections 2 and 4. Captions and labels inside a visual use the same vocabulary. Report what the writer changed or questioned, and what you changed.
+2. **Finish the PR yourself.** Edit, reorganize, and extend the draft using Gemini's terms for each concept, including captions and diagram labels. Check the facts against the diff and the evidence. Check the formatting of bare commit hashes, tables, links, and the attribution line. Draw and inspect the visuals as described in sections 2 and 4. Report what the writer changed or questioned and what you changed.
 
 If Gemini 4 Neon is not available, say so and write the Chinese body yourself.
 
@@ -32,7 +32,11 @@ When updating a PR, carry forward each useful diagram, chart, table, image, and 
 
 ## 2. Choose what the reviewer should see
 
-Choose the view before writing the long explanation. Images and videos are available for any PR, including backend, infrastructure, data, and tooling changes. Images need not be screenshots: draw a diagram, chart, or annotated trace as an image when precise layout matters more than inline editability. Choose the medium for what it explains, rather than the type of code changed. Follow explicit requests for visuals.
+When asked to improve a PR with visuals, work in the PR description itself. Put each visual beside the passage it clarifies. A separate summary page leaves the PR unchanged. Create the visuals yourself unless the user requests a delegate.
+
+Start with a question the reviewer would otherwise have to answer by tracing the diff. Identify the facts they need to see together and what connects them. Choose the format that makes that connection clear, for any kind of change. The table below lists options and leaves room for other formats. Follow the user's explicit requests.
+
+If the user requests a delegate for visuals, specify the deliverable, where it belongs, and whether the user authorized publication. Leave the visual approach open unless the user specified it. If the delegate lacks access to the PR, provide the current body and diff within the user's sharing permissions.
 
 | What the change needs to explain | View to include |
 | --- | --- |
@@ -45,7 +49,7 @@ Choose the view before writing the long explanation. Images and videos are avail
 | UI appearance or interaction | Screenshot comparison or a short recording |
 | One simple behavior that a sentence fully explains | A short sentence; add a visual only if it adds information |
 
-Use the smallest view that answers the question. Different views should explain different things. For example, a process diagram explains memory ownership; a measurement table shows memory and latency. Every visual helps a reviewer understand or decide something; a size or churn chart (lines changed per topic) does neither and can disagree with the PR's own line counts.
+Use the smallest view that answers the question. Add another visual only if it answers a different question. Keep the focus on the behavior and tradeoffs a reviewer needs to assess. GitHub already shows the size of the patch.
 
 For tree examples, fixed or animated SVG diagrams and other custom images, videos, screenshots, or attachment handling, read [Visual reference](references/visuals.md) when using that format.
 
@@ -97,6 +101,8 @@ node <write-pr-skill-directory>/scripts/rasterize_svg.mjs <diagram.svg> [output-
 ```
 
 Open every rendered PNG. Inspect it at the width it will occupy in the PR. Fix tiny text, overly wide flows, clipped labels, and unclear grouping, then render and inspect again. Use compact before/after columns or separate views when a long row becomes unreadable. Syntax success alone does not complete this step. For other formats, inspect the actual image, recording, or rendered preview.
+
+Read each visual with just its caption. Can a reviewer answer the question that motivated it and see why the answer follows? If they still have to reconstruct the connection from the prose, revise the visual or use a clearer format.
 
 Run a glance check on the body: from the headings, visible visuals, and short captions, can a reviewer identify what changed, why it matters, its main cost, and what was tested? Put missing answers in the visible explanation and remove repeated prose.
 
