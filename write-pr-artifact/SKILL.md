@@ -11,7 +11,7 @@ The PR description belongs to the agents that read and write it. The artifact is
 
 ## What ends up on the PR
 
-- **One artifact for each purpose**, in zh-TW: the reviewer guide, and a [decisions guide](#decisions-guide) when the user asks for one. Do not publish the English working copy.
+- **One artifact for each purpose**, in zh-TW: the reviewer guide, and a [decisions guide](#decisions-guide) whenever the PR lists decisions that wait for an owner. Make both in the same run without being asked; skip the decisions guide only when the PR has no such decisions or the user says to leave it out. Do not publish the English working copy.
 - **A plain name**, such as `Reviewer guide` or `Decisions to review`. Do not put the language in the name. An artifact's name cannot change later.
 - **The head commit** it describes. `gh pr-artifact publish` records it.
 
@@ -88,7 +88,7 @@ Then read the PR title and body again and compare them with `pr.before.json`. Th
 
 ## Decisions guide
 
-Some PRs list decisions that were made so the work could finish and that now wait for an owner. A decisions guide is a second artifact for the author and those owners. Every section above applies to it, with `assets/decisions.html` as the page in section 2. This section says what the page holds.
+Some PRs list decisions that were made so the work could finish and that now wait for an owner, such as a "Needs your review" section. For such a PR, always write a decisions guide: a second artifact for the author and those owners. Every section above applies to it, with `assets/decisions.html` as the page in section 2. This section says what the page holds.
 
 1. **Read the record, not only the list.** The PR body's list is a summary. Take "decided", "why" and the rejected options from the decision log and the ADRs it cites, and read the code each decision is about.
 2. **Group the decisions by owner**, with the groups, the order and the owners' logins of the PR body. Start with one table of all decisions: owner, the decision in one line, the work that "no" leads to, and your reading as a pill of a few words, such as "fits the demo" or "answer before release".
