@@ -120,6 +120,11 @@ class Diagram:
         for i, s in enumerate(subs):
             out.append(self.sub(cx, top + 15 + 14 * i, s))
 
+    def zone(self, x, y, w, h, label):
+        """A labelled region behind a group of nodes, such as one system or one menu."""
+        self.zones.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{WASH}" stroke="{RULE}" stroke-width="0.8"/>')
+        self.zones.append(self.small(x + 16, y + 20, label, spacing=0.14, fill=MUTED))
+
     def diamond(self, cx, cy, hw, hh, name, kind="plain"):
         fill, stroke = (TINT, ACC) if kind == "focal" else (PAPER, INK)
         pts = f"{cx},{cy - hh} {cx + hw},{cy} {cx},{cy + hh} {cx - hw},{cy}"
