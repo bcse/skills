@@ -62,9 +62,9 @@ node <skill>/scripts/screenshot.mjs <scratch>/guide.en.html <scratch>/shots/en
 - `self_check.py` fails on a guide page for two reasons only: `remote reference on <a>` and `<base> is not allowed`. The page needs both. Fix every other finding.
 - Run `screenshot.mjs` from a directory whose `node_modules` has `@playwright/test`, with absolute paths. It writes one PNG per figure and one of the whole page, in light and in dark. Open every figure PNG.
 
-## 5. Have Gemini 4 Neon translate and question it
+## 5. Have Gemini Helium translate and question it
 
-Start Gemini 4 Neon as a delegate, by the means your instructions give for another provider's model. If it is not available, say so and translate the page yourself.
+Start Gemini Helium as a delegate, by the means your instructions give for another provider's model. If it is not available, say so and translate the page yourself.
 
 Give it, in English: the paths of `page.en.html` and `labels.en.json`, the output paths `page.zh-TW.html` and `labels.zh-TW.json`, the repository path with its branch and base, and what it must not change (the repository, the English files, the PR). Ask it to reply with anything in the source that it found unclear or questionable. Add no style, vocabulary or format rules.
 
