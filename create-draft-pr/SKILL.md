@@ -140,7 +140,7 @@ gh api graphql -f id="$THREAD_NODE_ID" \
   -f query='mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }'
 ```
 
-`-F`, not `-f`. With `-f` the comment body posts as the literal string `@reply.txt`. See `$gh-api-file-body-flag`.
+`-F`, not `-f`. With `-f` the comment body posts as the literal string `@reply.txt`.
 
 A good reply names the commit SHA, states what was verified and how, and is explicit when you disagreed. Include the evidence — the failing assertion, the probe output — rather than claiming the check happened. A thread repeating an earlier finding gets a reply naming the earlier comment and its disposition, then is resolved like the rest. An unresolved thread that already holds someone else's decline: check the decline's factual claims (the named test covers what it says, the code path stays as described). If they hold, resolve the thread. If you still have a concern, reply in the thread stating what is left unprotected or wrong, and name those threads in your report. Leave a thread unresolved, without a reply, only when its finding is unverified or outside the authorized scope, and report it as unresolved.
 

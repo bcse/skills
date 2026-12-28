@@ -60,7 +60,7 @@ For tree examples, fixed or animated SVG diagrams and other custom images, video
 
 Follow the repository's template. Otherwise use this reading order:
 
-1. **Summary:** one short paragraph stating the concrete problem and resulting behavior. Start the body here; the PR page already shows the title, draft state, and size, so do not put a summary table before it. Link related issues with closing keywords such as `Fixes #123`, and include the context a reader needs without opening them.
+1. **Summary:** one short paragraph stating the concrete problem and resulting behavior. Start the body here; the PR page already shows the title, draft state, and size, so do not put a summary table before it. Link related issues with closing keywords such as `Fixes #123` unless the repository says otherwise, and include the context a reader needs without opening them.
 2. **What changes:** the main visual with a short caption. Let it carry the flow or structure; use prose for decisions and facts it cannot show.
 3. **Results and tradeoffs:** a compact comparison when measurements exist. Keep operational changes, breaking changes, and material limits visible.
 4. **Validation:** commands actually run, observed results, and relevant environment or revision. Distinguish completed checks from proposed work.
@@ -75,7 +75,7 @@ Name every commit of the PR in the body by its bare hash, which GitHub turns int
 
 GitHub autolinks a reference only when it stands alone. In CJK text, put an ASCII space on both sides of a hash: full-width punctuation touching it, as in `commit：0670c329`, leaves it plain text. When the repository autolinks eBug codes, name an eBug the same way, as bare `ebug:<CODE>`: lowercase prefix, no space after the colon, no backticks, followed by a space or the line end.
 
-Use a Conventional Commit title: `type(scope): Imperative description`, as in the `conventional-commits` skill. Scope is optional; mark breaking changes with `!`. Match the final scope, keep it near 50 characters, start the description with a capital letter, and omit the final period.
+Use a Conventional Commit title: `type(scope): Imperative description`. Scope is optional; mark breaking changes with `!`. Match the final scope, keep it near 50 characters, start the description with a capital letter, and omit the final period.
 
 Keep validation claims tied to evidence. Mock tests, live tests, and production observations are distinct; group the evidence by level. Take counts from a fresh run, not from an earlier version of the body. Mark checklist items complete only after the work is complete; omit empty boilerplate.
 
