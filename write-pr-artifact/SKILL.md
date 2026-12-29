@@ -91,11 +91,23 @@ Then read the PR title and body again and compare them with `pr.before.json`. Th
 Some PRs list decisions that were made so the work could finish and that now wait for an owner, such as a "Needs your review" section. For such a PR, always write a decisions guide: a second artifact for the author and those owners. Every section above applies to it, with `assets/decisions.html` as the page in section 2. This section says what the page holds.
 
 1. **Read the record, not only the list.** The PR body's list is a summary. Take "decided", "why" and the rejected options from the decision log and the ADRs it cites, and read the code each decision is about.
-2. **Group the decisions by owner**, with the groups, the order and the owners' logins of the PR body. Start with one table of all decisions: owner, the decision in one line, the work that "no" leads to, and your reading as a pill of a few words, such as "fits the demo" or "answer before release".
-3. **Give each decision the same five parts**: decided, why, an options table, a reading, and what to answer.
+2. **Assign a review priority to each open decision.** Use the first matching row. Explain the consequence of waiting in one sentence, with a link to the evidence. Priority is the guide's assessment. Keep any recorded deadline or approval requirement explicit and cite it. Never turn a recommendation into a merge or release gate.
+
+   | Priority | When to use it | Example |
+   | --- | --- | --- |
+   | P1 · Read first（優先決定） | An answer blocks the next step, determines other answers, or prevents a loss that would be hard to reverse. | A migration drops the only copy of a field. |
+   | P2 · Review next（接著確認） | The choice changes observable behaviour or creates substantial rework, but can still be reversed independently. | Changing a retry limit affects how long users wait. |
+   | P3 · Quick check（快速核對） | The effect is local, easy to undo and independent of other decisions. | A heading changes without changing the underlying action. |
+
+   If evidence is missing, name the unknown and what would change the ranking. Do not assume low impact. A sound choice can still be P1. Keep the recommendation in **Reading** separate from priority.
+
+3. **Lead with the first question to answer.** Give counts by priority, link to the highest-ranked open question, name its owner and explain why it comes first. If there is no P1, start with the highest tier present. Omit empty sections. If nothing awaits an answer, say so and omit the sample questions and reply instructions.
+   - Use one summary table and the same order for the details. Sort P1 → P2 → P3 across owners. Put prerequisites before dependent questions, promoting a prerequisite to the dependent's priority if needed. For ties, follow the PR's order.
+   - Keep the original decision IDs, owner groups and logins. Link each row to its detail with `target="_self"`. Give each owner a short index of links in reading order. A shared decision has one detail and a link under each owner.
+4. **Give each decision the same five parts**: decided, why, an options table, a reading, and what to answer.
    - The options table marks the chosen option and gives, for every option, what it gives and what it costs. Include each option the record rejected and the work that "no" leads to.
    - The reading is your own assessment: what bounds the risk, what is still open, and what was not tested. Label it as an opinion on the page, apart from what the record says.
-4. **Show what the decision is about**, between "why" and the options table:
+5. **Show what the decision is about**, between "why" and the options table:
 
    | The decision is about | Show |
    | --- | --- |
@@ -104,7 +116,9 @@ Some PRs list decisions that were made so the work could finish and that now wai
    | Values, such as thresholds, or which texts are translated | A table of the values, apart from the options table. No figure |
    | Neither | Nothing: the five parts are enough |
 
-5. **Close with how to answer**, as the PR body or the repository's instructions say it, and what happens with the answer.
+6. **Close with how to answer**, as the PR body or the repository's instructions say it, and what happens with the answer.
+
+Before publishing, check both languages against the record. Each open ID must appear once in the table and once in the details, with matching priority, owner and order. Check the counts, first question, owner links and shared figure references after sorting.
 
 Link each claim about the code to its line at the head commit. Publish under its own name, such as `Decisions to review`, so the reviewer guide stays. If the reviewer guide describes an older head commit, tell the user.
 
