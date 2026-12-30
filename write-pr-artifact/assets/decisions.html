@@ -57,6 +57,8 @@ summary { cursor: pointer; font-weight: 600; }
 .pill.p1 { color: var(--bad); background: var(--bad-bg); border-color: var(--bad); }
 .pill.p2 { color: var(--chg); background: var(--chg-bg); border-color: var(--chg); }
 .pill.p3 { color: var(--muted); background: var(--panel); border-color: var(--line); }
+.pill.open { color: var(--chg); background: var(--chg-bg); border-color: var(--chg); }
+.pill.done { color: var(--new); background: var(--new-bg); border-color: var(--new); }
 .bar { display: flex; height: 30px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 6px; }
 .bar span { display: block; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14px; color: var(--muted); }
@@ -79,6 +81,8 @@ summary { cursor: pointer; font-weight: 600; }
 .decision h3 { font-size: 19px; margin-top: 20px; }
 .ask { border: 1px solid var(--acc); background: var(--acc-bg); border-radius: 8px; padding: 10px 16px; margin: 14px 0; }
 .ask p:last-child { margin-bottom: 0; }
+.answer { border: 1px solid var(--new); background: var(--new-bg); border-radius: 8px; padding: 10px 16px; margin: 14px 0; }
+.answer p:last-child { margin-bottom: 0; }
 td.opt { width: 26%; font-weight: 600; }
 </style>
 </head>
@@ -87,18 +91,18 @@ td.opt { width: 26%; font-weight: 600; }
 <h1>Decisions to review: TITLE</h1>
 <p class="meta">For the author and the owners of <a href="https://github.com/{{REPO}}/pull/NUMBER">PR #NUMBER</a> · <code>BRANCH</code> into <code>BASE</code> · head <a href="https://github.com/{{REPO}}/commit/{{SHA}}">{{SHA}}</a></p>
 
-<!-- Replace the examples with open decisions from the record. Keep IDs when sorting. -->
+<!-- Replace the examples with every decision that waited for an owner, open or answered. Keep IDs when sorting. An answered decision stays where it was. -->
 <h2 id="summary">Reading order</h2>
-<p class="legend"><span class="pill p1">P1 · Read first (1)</span> <span class="pill p2">P2 · Review next (1)</span> <span class="pill p3">P3 · Quick check (1)</span></p>
+<p class="legend"><span class="pill p1">P1 · Read first (1)</span> <span class="pill p2">P2 · Review next (1)</span> <span class="pill p3">P3 · Quick check (1)</span> · <span class="pill open">Open (2)</span> <span class="pill done">Answered (1)</span></p>
 <div class="ask"><p><b>Start with <a href="#d3" target="_self">D-3</a>.</b> @data, may the migration discard the old notes? Once the old column is gone, we cannot recover them.</p></div>
 <p>Explain why these choices were made pending owner review and <a href="#reply" target="_self">how to answer</a>.</p>
 <div class="scroll">
 <table>
-  <thead><tr><th>Priority</th><th>Decision</th><th>Owner</th><th>Why this order</th><th>If the answer is no</th></tr></thead>
+  <thead><tr><th>Priority</th><th>Decision</th><th>Status</th><th>Owner</th><th>Why this order</th><th>If the answer is no</th></tr></thead>
   <tbody>
-    <tr><td><span class="pill p1">P1</span></td><td><a href="#d3" target="_self">D-3 · Drop old notes</a></td><td>Data · @data</td><td>The only copy would be lost.</td><td>Copy the notes before dropping the column.</td></tr>
-    <tr><td><span class="pill p2">P2</span></td><td><a href="#d1" target="_self">D-1 · Retry twice</a></td><td>App · @app</td><td>Users may wait longer, but the limit can change later.</td><td>Restore one retry.</td></tr>
-    <tr><td><span class="pill p3">P3</span></td><td><a href="#d2" target="_self">D-2 · Rename the heading</a></td><td>App · @app</td><td>Only the heading changes.</td><td>Restore the old wording.</td></tr>
+    <tr><td><span class="pill p1">P1</span></td><td><a href="#d3" target="_self">D-3 · Drop old notes</a></td><td><span class="pill open">Open</span></td><td>Data · @data</td><td>The only copy would be lost.</td><td>Copy the notes before dropping the column.</td></tr>
+    <tr><td><span class="pill p2">P2</span></td><td><a href="#d1" target="_self">D-1 · Retry twice</a></td><td><span class="pill open">Open</span></td><td>App · @app</td><td>Users may wait longer, but the limit can change later.</td><td>Restore one retry.</td></tr>
+    <tr><td><span class="pill p3">P3</span></td><td><a href="#d2" target="_self">D-2 · Rename the heading</a></td><td><span class="pill done">Answered</span></td><td>App · @app</td><td>Only the heading changes.</td><td>Restore the old wording.</td></tr>
   </tbody>
 </table>
 </div>
@@ -161,7 +165,8 @@ td.opt { width: 26%; font-weight: 600; }
 
 <h2>P3 · Quick check</h2>
 <div class="decision" id="d2">
-<h3><span class="pill p3">P3</span> D-2. Rename the heading</h3>
+<!-- An answered decision: the pill in the heading, and the question and its answer in place of "What to answer". The rest stays as it was. -->
+<h3><span class="pill p3">P3</span> <span class="pill done">Answered</span> D-2. Rename the heading</h3>
 <p class="who">App · @app · <a href="#summary" target="_self">Reading order</a></p>
 <p><b>Decided.</b> Change the heading from Comments to Notes.</p>
 <p><b>Why.</b> Match the navigation label.</p>
@@ -179,7 +184,7 @@ td.opt { width: 26%; font-weight: 600; }
 </table>
 </div>
 <p><b>Reading.</b> Only this label changes. The action stays the same. The new wording has not been tested with users.</p>
-<div class="ask"><p><b>What to answer.</b> Should the heading say “Notes”?</p></div>
+<div class="answer"><p><b>Question.</b> Should the heading say “Notes”?</p><p><b>Answer.</b> @app confirmed “Notes” on 1 January (<a href="https://github.com/{{REPO}}/blob/{{SHA}}/path/decision-log.md">D-7</a>). Nothing changed.</p></div>
 </div>
 
 <h2 id="reply">After you answer</h2>

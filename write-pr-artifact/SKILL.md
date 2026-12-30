@@ -11,7 +11,7 @@ The PR description belongs to the agents that read and write it. The artifact is
 
 ## What ends up on the PR
 
-- **One artifact for each purpose**, in zh-TW: the reviewer guide, and a [decisions guide](#decisions-guide) whenever the PR lists decisions that wait for an owner. Make both in the same run without being asked; skip the decisions guide only when the PR has no such decisions or the user says to leave it out. Do not publish the English working copy.
+- **One artifact for each purpose**, in zh-TW: the reviewer guide, and a [decisions guide](#decisions-guide) whenever the PR lists decisions that wait for an owner or waited for one. Make both in the same run without being asked; skip the decisions guide only when the PR has no such decisions or the user says to leave it out. Do not publish the English working copy.
 - **A plain name**, such as `Reviewer guide` or `Decisions to review`. Do not put the language in the name. An artifact's name cannot change later.
 - **The head commit** it describes. `gh pr-artifact publish` records it.
 
@@ -91,7 +91,7 @@ Then read the PR title and body again and compare them with `pr.before.json`. Th
 Some PRs list decisions that were made so the work could finish and that now wait for an owner, such as a "Needs your review" section. For such a PR, always write a decisions guide: a second artifact for the author and those owners. Every section above applies to it, with `assets/decisions.html` as the page in section 2. This section says what the page holds.
 
 1. **Read the record, not only the list.** The PR body's list is a summary. Take "decided", "why" and the rejected options from the decision log and the ADRs it cites, and read the code each decision is about.
-2. **Assign a review priority to each open decision.** Use the first matching row. Explain the consequence of waiting in one sentence, with a link to the evidence. Priority is the guide's assessment. Keep any recorded deadline or approval requirement explicit and cite it. Never turn a recommendation into a merge or release gate.
+2. **Assign a review priority to each decision.** An answered decision keeps the priority it had while open. Use the first matching row. Explain the consequence of waiting in one sentence, with a link to the evidence. Priority is the guide's assessment. Keep any recorded deadline or approval requirement explicit and cite it. Never turn a recommendation into a merge or release gate.
 
    | Priority | When to use it | Example |
    | --- | --- | --- |
@@ -101,13 +101,14 @@ Some PRs list decisions that were made so the work could finish and that now wai
 
    If evidence is missing, name the unknown and what would change the ranking. Do not assume low impact. A sound choice can still be P1. Keep the recommendation in **Reading** separate from priority.
 
-3. **Lead with the first question to answer.** Give counts by priority, link to the highest-ranked open question, name its owner and explain why it comes first. If there is no P1, start with the highest tier present. Omit empty sections. If nothing awaits an answer, say so and omit the sample questions and reply instructions.
+3. **Lead with the first question to answer.** Give counts by priority and how many are open and answered, link to the highest-ranked open question, name its owner and explain why it comes first. If there is no P1, start with the highest tier present. Omit empty sections. If nothing awaits an answer, say so in place of the first question and leave out the reply instructions; the table and the details stay.
    - Use one summary table and the same order for the details. Sort P1 → P2 → P3 across owners. Put prerequisites before dependent questions, promoting a prerequisite to the dependent's priority if needed. For ties, follow the PR's order.
    - Keep the original decision IDs, owner groups and logins. Link each row to its detail with `target="_self"`. Give each owner a short index of links in reading order. A shared decision has one detail and a link under each owner.
-4. **Give each decision the same five parts**: decided, why, an options table, a reading, and what to answer.
+4. **Keep every decision that ever waited for an owner.** When the owner answers, mark the decision as answered and leave it in place, in the table and in the details: never remove it, and do not move it. The table's status column says open or answered. In the detail, put an answered pill in the heading and replace "what to answer" with two labelled lines, the question as it was asked and then the answer (問題：… and 答覆：…): who gave it, when, in which record (linked), and what changed because of it. Do not fold the question into the answer's sentence. Keep decided, why, the options table and the reading as they were, so a later reader sees what was asked. An answer that overturns the decision moves the chosen mark to the option now taken and says so. Take the list from the decision record and its history, not only from what is open now: when updating a page, start from the published one and add to it.
+5. **Give each decision the same five parts**: decided, why, an options table, a reading, and what to answer.
    - The options table marks the chosen option and gives, for every option, what it gives and what it costs. Include each option the record rejected and the work that "no" leads to.
    - The reading is your own assessment: what bounds the risk, what is still open, and what was not tested. Label it as an opinion on the page, apart from what the record says.
-5. **Show what the decision is about**, between "why" and the options table:
+6. **Show what the decision is about**, between "why" and the options table:
 
    | The decision is about | Show |
    | --- | --- |
@@ -116,9 +117,9 @@ Some PRs list decisions that were made so the work could finish and that now wai
    | Values, such as thresholds, or which texts are translated | A table of the values, apart from the options table. No figure |
    | Neither | Nothing: the five parts are enough |
 
-6. **Close with how to answer**, as the PR body or the repository's instructions say it, and what happens with the answer.
+7. **Close with how to answer**, as the PR body or the repository's instructions say it, and what happens with the answer.
 
-Before publishing, check both languages against the record. Each open ID must appear once in the table and once in the details, with matching priority, owner and order. Check the counts, first question, owner links and shared figure references after sorting.
+Before publishing, check both languages against the record. Each ID, open or answered, must appear once in the table and once in the details, with matching priority, owner, status and order, and no ID of the page published before may be missing. Check the counts, first question, owner links and shared figure references after sorting.
 
 Link each claim about the code to its line at the head commit. Publish under its own name, such as `Decisions to review`, so the reviewer guide stays. If the reviewer guide describes an older head commit, tell the user.
 
@@ -139,3 +140,4 @@ Give the artifact's URL, and state: what Gemini questioned and what you changed 
 | Leaving a result for one commit beside a claim about several | Say how many runs each commit had |
 | Writing your assessment of a decision as if the record said it | Keep the record's words and your reading in separate, labelled parts |
 | Explaining a decision from the PR body's one-line summary | Read the decision log, the ADR and the code first |
+| Removing a decision from the decisions guide once its owner has answered | Keep it in place and mark it answered, with the answer |
